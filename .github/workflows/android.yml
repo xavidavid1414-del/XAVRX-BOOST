@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: "Publish the V1.2.0 APKs to the existing GitHub Release"
+        description: "Publish the V1.6.0 APKs to the existing GitHub Release"
         required: false
         default: false
         type: boolean
@@ -56,18 +56,18 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.0
+          tag_name: v1.6.0
           target_commitish: main
-          name: XAVRX-BOOST V1.2.0
+          name: XAVRX-BOOST V1.6.0
           files: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
           body: |
-            XAVRX-BOOST V1.2.0
+            XAVRX-BOOST V1.6.0
 
             Downloads:
             - app-release.apk: recommended APK to install.
             - app-debug.apk: debug build.
 
-            CI and unit tests passed. Device testing on Redmi 14C / HyperOS 3 is still pending.
+            CI and unit tests passed. Cross-device testing across multiple Android manufacturers is still pending.
