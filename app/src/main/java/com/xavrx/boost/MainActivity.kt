@@ -88,7 +88,7 @@ class MainActivity : Activity() {
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         })
         content.addView(TextView(this).apply {
-            text = "DEVICE CONTROL CENTER  •  V1.0.0"
+            text = "DEVICE CONTROL CENTER  •  V1.0.1"
             textSize = 11f
             setTextColor(0xFF8EA4C8.toInt())
             setPadding(0, dp(4), 0, dp(18))
