@@ -141,6 +141,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(2), 0, dp(8))
         })
         content.addView(makeButton("OPEN GAMING CENTER") { openGamingCenter() }, fullWidth())
+        content.addView(makeButton("MANAGE FAVORITE GAMES") { manageFavoriteGames() }, fullWidth())
 
         gamingButton = makeButton("ENABLE GAMING FOCUS") {
             setGamingMode(!gamingMode)
@@ -232,24 +233,79 @@ class MainActivity : Activity() {
             it.activityInfo.applicationInfo.category == ApplicationInfo.CATEGORY_GAME
         }
         val useAllApps = games.isEmpty()
-        val visibleApps = if (useAllApps) activities else games
-        val labels = visibleApps.map { it.loadLabel(packageManager).toString() }.toTypedArray()
+        val favoritePackages = favoriteGames()
+        val library = (if (useAllApps) activities else games).sortedWith(
+            compareByDescending<android.content.pm.ResolveInfo> {
+                favoritePackages.contains(it.activityInfo.packageName)
+            }.thenBy { it.loadLabel(packageManager).toString().lowercase(Locale.US) }
+        )
+        val labels = library.map {
+            val mark = if (favoritePackages.contains(it.activityInfo.packageName)) "★ " else ""
+            mark + it.loadLabel(packageManager).toString()
+        }.toTypedArray()
         val title = if (useAllApps) "Gaming Center • All launchable apps"
             else "Gaming Center • " + games.size + " games"
 
         AlertDialog.Builder(this)
             .setTitle(title)
-            .setItems(labels) { _, which ->
-                val selectedPackage = visibleApps[which].activityInfo.packageName
-                val launch = packageManager.getLaunchIntentForPackage(selectedPackage)
-                if (launch != null) safeStart(launch)
-                else Toast.makeText(this, "This app cannot be launched.", Toast.LENGTH_SHORT).show()
-            }
+            .setItems(labels) { _, which -> launchGame(library[which].activityInfo.packageName) }
             .setNeutralButton(if (useAllApps) "Close" else "Show all apps") { _, _ ->
                 if (!useAllApps) showAllLaunchableApps(activities)
             }
+            .setPositiveButton("Favorites") { _, _ -> manageFavoriteGames() }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    private fun favoriteGames(): Set<String> =
+        getSharedPreferences("gaming_center", Context.MODE_PRIVATE)
+            .getStringSet("favorite_packages", emptySet())?.toSet() ?: emptySet()
+
+    private fun manageFavoriteGames() {
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = packageManager.queryIntentActivities(launcherIntent, 0)
+            .filter { it.activityInfo.packageName != packageName }
+            .distinctBy { it.activityInfo.packageName }
+            .sortedBy { it.loadLabel(packageManager).toString().lowercase(Locale.US) }
+
+        if (apps.isEmpty()) {
+            Toast.makeText(this, "No launchable apps found.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val favorites = favoriteGames().toMutableSet()
+        val labels = apps.map { it.loadLabel(packageManager).toString() }.toTypedArray()
+        val checked = apps.map { favorites.contains(it.activityInfo.packageName) }.toBooleanArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("Choose favorite games")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                val appPackage = apps[which].activityInfo.packageName
+                if (isChecked) favorites.add(appPackage) else favorites.remove(appPackage)
+            }
+            .setPositiveButton("Save") { _, _ ->
+                getSharedPreferences("gaming_center", Context.MODE_PRIVATE)
+                    .edit().putStringSet("favorite_packages", favorites.toSet()).apply()
+                Toast.makeText(this, "Favorite games saved.", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun launchGame(appPackage: String) {
+        val launchIntent = packageManager.getLaunchIntentForPackage(appPackage)
+        if (launchIntent == null) {
+            Toast.makeText(this, "This app cannot be launched.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        getSharedPreferences("gaming_center", Context.MODE_PRIVATE)
+            .edit().putString("last_launched_package", appPackage).apply()
+        coreEngine.setProfile(BoostProfile.GAMING)
+        updateProfileStatus()
+        handler.removeCallbacks(refresh)
+        handler.postDelayed(refresh, BoostProfile.GAMING.refreshIntervalMs)
+        Toast.makeText(this, "Gaming profile selected. Opening game…", Toast.LENGTH_SHORT).show()
+        safeStart(launchIntent)
     }
 
     private fun showAllLaunchableApps(activities: List<android.content.pm.ResolveInfo>) {
@@ -258,7 +314,7 @@ class MainActivity : Activity() {
             .setTitle("All launchable apps")
             .setItems(labels) { _, which ->
                 val selectedPackage = activities[which].activityInfo.packageName
-                packageManager.getLaunchIntentForPackage(selectedPackage)?.let { safeStart(it) }
+                launchGame(selectedPackage)
             }
             .setNegativeButton("Close", null)
             .show()
