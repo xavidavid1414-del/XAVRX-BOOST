@@ -3,30 +3,42 @@ package com.xavrx.boost
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.os.Process
 import android.os.StatFs
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var metrics: TextView
-    private lateinit var status: TextView
+    private lateinit var appStatus: TextView
+    private lateinit var gamingButton: Button
     private val handler = Handler(Looper.getMainLooper())
     private var gamingMode = false
+    private var originalBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+    private var originalSystemUi = 0
 
     private val refresh = object : Runnable {
         override fun run() {
             updateMetrics()
-            handler.postDelayed(this, 3000L)
+            handler.postDelayed(this, 5000L)
         }
     }
 
@@ -34,6 +46,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = 0xFF101827.toInt()
         window.navigationBarColor = 0xFF101827.toInt()
+        originalBrightness = window.attributes.screenBrightness
+        originalSystemUi = window.decorView.systemUiVisibility
         buildDashboard()
         updateMetrics()
     }
@@ -49,14 +63,22 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    override fun onDestroy() {
+        if (gamingMode) setGamingMode(false)
+        handler.removeCallbacks(refresh)
+        super.onDestroy()
+    }
+
     private fun buildDashboard() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(22, 28, 22, 20)
+            setPadding(dp(20), dp(24), dp(20), dp(20))
             setBackgroundColor(0xFF0B1220.toInt())
         }
         val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
 
         content.addView(TextView(this).apply {
             text = "XAVRX BOOST"
@@ -68,80 +90,211 @@ class MainActivity : Activity() {
             text = "DEVICE CONTROL CENTER  •  V1.0.0"
             textSize = 11f
             setTextColor(0xFF8EA4C8.toInt())
-            setPadding(0, 4, 0, 22)
+            setPadding(0, dp(4), 0, dp(18))
         })
 
         metrics = TextView(this).apply {
-            textSize = 15f
+            textSize = 14f
             setTextColor(0xFFE6EEFF.toInt())
-            setPadding(18, 18, 18, 18)
+            setPadding(dp(16), dp(16), dp(16), dp(16))
             setBackgroundColor(0xFF17243A.toInt())
+            setLineSpacing(dp(4).toFloat(), 1f)
         }
         content.addView(metrics, LinearLayout.LayoutParams(-1, -2))
 
-        status = TextView(this).apply {
-            textSize = 14f
+        appStatus = TextView(this).apply {
+            textSize = 13f
             setTextColor(0xFFB7C7E2.toInt())
-            setPadding(2, 18, 2, 18)
+            setPadding(dp(2), dp(12), dp(2), dp(12))
         }
-        content.addView(status)
+        content.addView(appStatus)
 
-        val gamingButton = Button(this).apply {
-            text = "ENABLE GAMING PROFILE"
-            setOnClickListener {
-                gamingMode = !gamingMode
-                text = if (gamingMode) "DISABLE GAMING PROFILE" else "ENABLE GAMING PROFILE"
-                status.text = if (gamingMode)
-                    "Gaming profile enabled: monitoring continues; Android performance settings remain under system control."
-                else "Gaming profile disabled."
-            }
+        gamingButton = makeButton("ENABLE GAMING MODE") {
+            setGamingMode(!gamingMode)
         }
-        content.addView(gamingButton, LinearLayout.LayoutParams(-1, -2))
+        content.addView(gamingButton, fullWidth())
 
+        addSection(content, "DEVICE TOOLS")
+        content.addView(makeButton("OPEN BATTERY SETTINGS") {
+            openSystemSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS)
+        }, fullWidth())
+        content.addView(makeButton("OPEN DISPLAY SETTINGS") {
+            openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS)
+        }, fullWidth())
+        content.addView(makeButton("OPEN APP STORAGE SETTINGS") {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName"))
+            safeStart(intent)
+        }, fullWidth())
+        content.addView(makeButton("CLEAR XAVRX BOOST CACHE") {
+            clearOwnCache()
+        }, fullWidth())
+
+        addSection(content, "WHAT THIS APP CAN DO")
         content.addView(TextView(this).apply {
-            text = "\nSAFETY NOTES\nXAVRX BOOST does not overclock the processor, alter GPU clocks, claim extra RAM, or force-stop other apps. Android and HyperOS control thermal and power limits."
+            text = "• Monitor Android-reported RAM, internal data storage, battery level and battery temperature.\n" +
+                "• Read Android thermal status when the device exposes it.\n" +
+                "• Keep this screen awake and enter fullscreen while Gaming Mode is active.\n" +
+                "• Open the system's own battery, display and app-storage controls.\n" +
+                "• Clear only XAVRX BOOST's temporary cache."
             textSize = 12f
             setTextColor(0xFF8EA4C8.toInt())
+            setPadding(0, dp(4), 0, dp(12))
         })
 
+        addSection(content, "LIMITATIONS")
+        content.addView(TextView(this).apply {
+            text = "XAVRX BOOST does not overclock the CPU/GPU, force-stop other apps, unlock extra RAM, change hidden HyperOS settings or guarantee higher FPS. Android controls system performance and thermal limits. Gaming Mode affects this app window only."
+            textSize = 12f
+            setTextColor(0xFF8EA4C8.toInt())
+            setPadding(0, dp(4), 0, dp(16))
+        })
+
+        content.addView(makeButton("REFRESH READINGS") { updateMetrics() }, fullWidth())
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
     }
 
+    private fun addSection(parent: LinearLayout, heading: String) {
+        parent.addView(TextView(this).apply {
+            text = heading
+            textSize = 12f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(0xFF69A7FF.toInt())
+            setPadding(0, dp(20), 0, dp(8))
+        })
+    }
+
+    private fun makeButton(label: String, action: () -> Unit): Button =
+        Button(this).apply {
+            text = label
+            isAllCaps = false
+            textSize = 13f
+            setOnClickListener { action() }
+        }
+
+    private fun fullWidth() = LinearLayout.LayoutParams(-1, -2).apply {
+        bottomMargin = dp(8)
+    }
+
+    private fun setGamingMode(enabled: Boolean) {
+        gamingMode = enabled
+        if (enabled) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            val params = window.attributes
+            params.screenBrightness = 0.8f
+            window.attributes = params
+            if (Build.VERSION.SDK_INT >= 30) {
+                window.insetsController?.hide(
+                    android.view.WindowInsets.Type.statusBars() or
+                        android.view.WindowInsets.Type.navigationBars()
+                )
+                window.insetsController?.systemBarsBehavior =
+                    android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else {
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility =
+                    (View.SYSTEM_UI_FLAG_FULLSCREEN or
+                        View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+            }
+            appStatus.text = "Gaming Mode ON • screen stays awake, fullscreen enabled, in-app brightness set to 80%."
+            gamingButton.text = "DISABLE GAMING MODE"
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            val params = window.attributes
+            params.screenBrightness = originalBrightness
+            window.attributes = params
+            if (Build.VERSION.SDK_INT >= 30) {
+                window.insetsController?.show(
+                    android.view.WindowInsets.Type.statusBars() or
+                        android.view.WindowInsets.Type.navigationBars()
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = originalSystemUi
+            }
+            appStatus.text = "Gaming Mode OFF • normal screen behavior restored."
+            gamingButton.text = "ENABLE GAMING MODE"
+        }
+    }
+
     private fun updateMetrics() {
-        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val memory = ActivityManager.MemoryInfo()
-        am.getMemoryInfo(memory)
-        val totalRam = memory.totalMem / 1024.0 / 1024.0 / 1024.0
-        val freeRam = memory.availMem / 1024.0 / 1024.0 / 1024.0
-        val usedRam = (totalRam - freeRam).coerceAtLeast(0.0)
+        try {
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val memory = ActivityManager.MemoryInfo()
+            am.getMemoryInfo(memory)
+            val totalRam = memory.totalMem / 1073741824.0
+            val freeRam = memory.availMem / 1073741824.0
+            val usedRam = (totalRam - freeRam).coerceAtLeast(0.0)
+            val processMemory = am.getProcessMemoryInfo(intArrayOf(Process.myPid()))
+                .firstOrNull()?.totalPss?.div(1024.0) ?: 0.0
 
-        val stat = StatFs(filesDir.absolutePath)
-        val totalStorage = stat.totalBytes / 1024.0 / 1024.0 / 1024.0
-        val freeStorage = stat.availableBytes / 1024.0 / 1024.0 / 1024.0
+            val storage = StatFs(Environment.getDataDirectory().absolutePath)
+            val totalStorage = storage.totalBytes / 1073741824.0
+            val freeStorage = storage.availableBytes / 1073741824.0
 
-        val batteryManager = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-        val battery = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        val thermal = if (Build.VERSION.SDK_INT >= 29) {
-            when (getSystemService(Context.POWER_SERVICE).let { it as android.os.PowerManager }.currentThermalStatus) {
-                0 -> "Normal"
-                1 -> "Light"
-                2 -> "Moderate"
-                3 -> "Severe"
-                4 -> "Critical"
-                5 -> "Emergency"
+            val batteryManager = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+            val battery = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val tempTenths = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1) ?: -1
+            val batteryTemp = if (tempTenths >= 0) String.format(Locale.US, "%.1f °C", tempTenths / 10.0) else "Not reported"
+            val charging = when (batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1)) {
+                BatteryManager.BATTERY_STATUS_CHARGING, BatteryManager.BATTERY_STATUS_FULL -> "Charging / full"
+                BatteryManager.BATTERY_STATUS_DISCHARGING -> "Not charging"
                 else -> "Unknown"
             }
-        } else "Not exposed by Android"
 
-        metrics.text = String.format(
-            Locale.US,
-            "MEMORY\n%.2f GB used / %.2f GB total\n\nSTORAGE\n%.1f GB free / %.1f GB total\n\nBATTERY\n%d%%\n\nTHERMAL STATUS\n%s\n\nPROCESSOR\n%s",
-            usedRam, totalRam, freeStorage, totalStorage, battery, thermal,
-            Build.HARDWARE ?: "Not reported"
-        )
-        if (!::status.isInitialized) return
-        if (!gamingMode) status.text = "Live device readings • refreshed every 3 seconds"
+            val thermal = if (Build.VERSION.SDK_INT >= 29) {
+                val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+                when (power.currentThermalStatus) {
+                    PowerManager.THERMAL_STATUS_NONE -> "Normal"
+                    PowerManager.THERMAL_STATUS_LIGHT -> "Light"
+                    PowerManager.THERMAL_STATUS_MODERATE -> "Moderate"
+                    PowerManager.THERMAL_STATUS_SEVERE -> "Severe"
+                    PowerManager.THERMAL_STATUS_CRITICAL -> "Critical"
+                    PowerManager.THERMAL_STATUS_EMERGENCY -> "Emergency"
+                    PowerManager.THERMAL_STATUS_SHUTDOWN -> "Shutdown"
+                    else -> "Unknown"
+                }
+            } else "Not exposed by Android"
+
+            metrics.text = String.format(
+                Locale.US,
+                "LIVE DEVICE STATUS\n\nRAM\n%.2f GB used / %.2f GB total\nXAVRX BOOST process: %.1f MB PSS\n\nINTERNAL DATA STORAGE\n%.1f GB free / %.1f GB total\n\nBATTERY\n%d%% • %s\nBattery temperature: %s\n\nTHERMAL STATUS\n%s\n\nDEVICE\n%s\nAndroid %s (API %d)\nCPU ABI: %s",
+                usedRam, totalRam, processMemory, freeStorage, totalStorage,
+                battery.coerceAtLeast(0), charging, batteryTemp, thermal,
+                Build.MODEL ?: Build.DEVICE, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
+                Build.SUPPORTED_ABIS.firstOrNull() ?: "Not reported"
+            )
+            if (!gamingMode) appStatus.text = "Live readings • updated every 5 seconds."
+        } catch (e: Exception) {
+            appStatus.text = "Some device readings are unavailable: ${e.javaClass.simpleName}"
+        }
     }
+
+    private fun clearOwnCache() {
+        val before = cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+        val mb = before / 1048576.0
+        Toast.makeText(this,
+            String.format(Locale.US, "Cleared %.2f MB from XAVRX BOOST cache only.", mb),
+            Toast.LENGTH_LONG).show()
+        updateMetrics()
+    }
+
+    private fun openSystemSettings(action: String) {
+        safeStart(Intent(action))
+    }
+
+    private fun safeStart(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "This settings screen is not available on this device.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
