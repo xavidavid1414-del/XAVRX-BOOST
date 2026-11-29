@@ -88,7 +88,7 @@ class MainActivity : Activity() {
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         })
         content.addView(TextView(this).apply {
-            text = "ANDROID GAMING LAYER  •  V1.1.0"
+            text = "HYPEROS COMPANION  •  V1.2.0"
             textSize = 11f
             setTextColor(0xFF8EA4C8.toInt())
             setPadding(0, dp(4), 0, dp(18))
@@ -110,7 +110,7 @@ class MainActivity : Activity() {
         }
         content.addView(appStatus)
 
-        gamingButton = makeButton("ENABLE GAMING MODE") {
+        gamingButton = makeButton("ENABLE GAMING FOCUS") {
             setGamingMode(!gamingMode)
         }
         content.addView(gamingButton, fullWidth())
@@ -131,23 +131,27 @@ class MainActivity : Activity() {
             clearOwnCache()
         }, fullWidth())
 
-        addSection(content, "OPTIONAL ROOT TOOLS")
+        addSection(content, "HYPEROS INTEGRATION")
         content.addView(TextView(this).apply {
-            text = "Root is optional. If your phone is already rooted, this reversible tweak changes Android animation scales to 0.5x. It does not overclock the CPU or GPU."
+            text = "XAVRX BOOST works alongside HyperOS. These shortcuts open Xiaomi/Android settings pages; HyperOS keeps control of protected system performance policies."
             textSize = 12f
             setTextColor(0xFF8EA4C8.toInt())
             setPadding(0, dp(4), 0, dp(8))
         })
-        content.addView(makeButton("CHECK ROOT ACCESS") { runRootTask { RootTweaks.checkRoot() } }, fullWidth())
-        content.addView(makeButton("APPLY ROOT ANIMATION TWEAKS") {
-            AlertDialog.Builder(this)
-                .setTitle("Apply reversible root tweak?")
-                .setMessage("Three Android animation scales will be set to 0.5x. Original values are saved and can be restored.")
-                .setNegativeButton("CANCEL", null)
-                .setPositiveButton("APPLY") { _, _ -> runRootTask { RootTweaks.applyHalfSpeed(this) } }
-                .show()
+        content.addView(makeButton("OPEN XAVRX BOOST APP SETTINGS") {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName"))
+            safeStart(intent)
         }, fullWidth())
-        content.addView(makeButton("RESTORE ANIMATION SETTINGS") { runRootTask { RootTweaks.restore(this) } }, fullWidth())
+        content.addView(makeButton("OPEN BATTERY & BACKGROUND SETTINGS") {
+            openSystemSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS)
+        }, fullWidth())
+        content.addView(makeButton("OPEN DISPLAY SETTINGS") {
+            openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS)
+        }, fullWidth())
+        content.addView(makeButton("OPEN STORAGE SETTINGS") {
+            openSystemSettings(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+        }, fullWidth())
 
         addSection(content, "WHAT THIS APP CAN DO")
         content.addView(TextView(this).apply {
@@ -163,7 +167,7 @@ class MainActivity : Activity() {
 
         addSection(content, "LIMITATIONS")
         content.addView(TextView(this).apply {
-            text = "XAVRX BOOST does not overclock the CPU/GPU, force-stop other apps, unlock extra RAM, change hidden HyperOS settings or guarantee higher FPS. Android controls system performance and thermal limits. Gaming Mode affects this app window only."
+            text = "XAVRX BOOST does not overclock the CPU/GPU, force-stop other apps, unlock extra RAM, change hidden HyperOS settings or guarantee higher FPS. Android controls system performance and thermal limits. Gaming Focus affects only the XAVRX BOOST app window; it does not boost other games."
             textSize = 12f
             setTextColor(0xFF8EA4C8.toInt())
             setPadding(0, dp(4), 0, dp(16))
@@ -218,8 +222,8 @@ class MainActivity : Activity() {
                         View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                         View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
             }
-            appStatus.text = "Gaming Mode ON • screen stays awake, fullscreen enabled, in-app brightness set to 80%."
-            gamingButton.text = "DISABLE GAMING MODE"
+            appStatus.text = "Gaming Focus ON • this app stays awake, uses fullscreen and sets its own window brightness to 80%."
+            gamingButton.text = "DISABLE GAMING FOCUS"
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             val params = window.attributes
@@ -234,7 +238,7 @@ class MainActivity : Activity() {
                 @Suppress("DEPRECATION")
                 window.decorView.systemUiVisibility = originalSystemUi
             }
-            appStatus.text = "Gaming Mode OFF • normal screen behavior restored."
+            appStatus.text = "Gaming Focus OFF • this app's original screen behavior restored."
             gamingButton.text = "ENABLE GAMING MODE"
         }
     }
@@ -300,16 +304,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun runRootTask(task: () -> RootTweaks.Result) {
-        appStatus.text = "Waiting for root authorization..."
-        Thread {
-            val result = task()
-            runOnUiThread {
-                appStatus.text = result.message
-                Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
-            }
-        }.start()
-    }
     private fun clearOwnCache() {
         val before = cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
         cacheDir.listFiles()?.forEach { it.deleteRecursively() }
