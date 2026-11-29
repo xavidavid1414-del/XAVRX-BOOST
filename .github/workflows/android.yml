@@ -44,6 +44,18 @@ jobs:
         run: gradle --no-daemon testDebugUnitTest
       - name: Build debug and release APKs
         run: gradle --no-daemon assembleDebug assembleRelease
+      - name: Verify APK package metadata and signatures
+        run: |
+          set -euo pipefail
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          for APK in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk; do
+            echo "Checking $APK"
+            BADGING="$("$AAPT" dump badging "$APK")"
+            echo "$BADGING" | grep -F "package: name='com.xavrx.boost' versionCode='8' versionName='1.6.0'"
+            "$APKSIGNER" verify --verbose --print-certs "$APK"
+          done
+          sha256sum app/build/outputs/apk/release/app-release.apk > app/build/outputs/apk/release/app-release.apk.sha256
       - name: Upload APKs as workflow artifact
         uses: actions/upload-artifact@v4
         with:
@@ -51,9 +63,10 @@ jobs:
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
       - name: Publish APKs to GitHub Release
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+        if: (github.event_name == 'push' && contains(github.event.head_commit.message, '[release]')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.6.0
@@ -67,7 +80,10 @@ jobs:
             XAVRX-BOOST V1.6.0
 
             Downloads:
-            - app-release.apk: recommended APK to install.
+            - app-release.apk: installable preview build.
             - app-debug.apk: debug build.
+            - app-release.apk.sha256: SHA-256 checksum for the release APK.
 
-            CI and unit tests passed. Cross-device testing across multiple Android manufacturers is still pending.
+            Build, unit tests, APK package metadata and APK signature verification passed in GitHub Actions.
+            IMPORTANT: this preview is signed with the Android CI debug key. It is suitable for testing/sideloading, but future updates signed with a different key may require uninstalling this build first.
+            Cross-device testing across multiple Android manufacturers is still pending.
