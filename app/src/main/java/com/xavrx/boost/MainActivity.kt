@@ -6,6 +6,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -132,6 +133,15 @@ class MainActivity : Activity() {
         }, fullWidth())
         updateProfileStatus()
 
+        addSection(content, "GAMING CENTER")
+        content.addView(TextView(this).apply {
+            text = "Find games installed on this phone and launch them directly. Android may not label every game correctly, so the library can also show all launchable apps."
+            textSize = 12f
+            setTextColor(0xFF8EA4C8.toInt())
+            setPadding(0, dp(2), 0, dp(8))
+        })
+        content.addView(makeButton("OPEN GAMING CENTER") { openGamingCenter() }, fullWidth())
+
         gamingButton = makeButton("ENABLE GAMING FOCUS") {
             setGamingMode(!gamingMode)
         }
@@ -199,6 +209,59 @@ class MainActivity : Activity() {
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
+    }
+
+
+    private fun openGamingCenter() {
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val activities = packageManager.queryIntentActivities(launcherIntent, 0)
+            .filter { it.activityInfo.packageName != packageName }
+            .distinctBy { it.activityInfo.packageName }
+            .sortedBy { it.loadLabel(packageManager).toString().lowercase(Locale.US) }
+
+        if (activities.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("Gaming Center")
+                .setMessage("No launchable apps were found.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+
+        val games = activities.filter {
+            it.activityInfo.applicationInfo.category == ApplicationInfo.CATEGORY_GAME
+        }
+        val useAllApps = games.isEmpty()
+        val visibleApps = if (useAllApps) activities else games
+        val labels = visibleApps.map { it.loadLabel(packageManager).toString() }.toTypedArray()
+        val title = if (useAllApps) "Gaming Center • All launchable apps"
+            else "Gaming Center • " + games.size + " games"
+
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setItems(labels) { _, which ->
+                val selectedPackage = visibleApps[which].activityInfo.packageName
+                val launch = packageManager.getLaunchIntentForPackage(selectedPackage)
+                if (launch != null) safeStart(launch)
+                else Toast.makeText(this, "This app cannot be launched.", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton(if (useAllApps) "Close" else "Show all apps") { _, _ ->
+                if (!useAllApps) showAllLaunchableApps(activities)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showAllLaunchableApps(activities: List<android.content.pm.ResolveInfo>) {
+        val labels = activities.map { it.loadLabel(packageManager).toString() }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("All launchable apps")
+            .setItems(labels) { _, which ->
+                val selectedPackage = activities[which].activityInfo.packageName
+                packageManager.getLaunchIntentForPackage(selectedPackage)?.let { safeStart(it) }
+            }
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     private fun selectProfile(profile: BoostProfile) {
