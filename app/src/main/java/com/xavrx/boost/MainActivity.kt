@@ -451,7 +451,7 @@ class MainActivity : Activity() {
 
             metrics.text = String.format(
                 Locale.US,
-                "LIVE DEVICE STATUS\n\nRAM\n%.2f GB used / %.2f GB total (%.0f%%)\n%.2f GB available • %s\nXAVRX BOOST process: %.1f MB PSS\n\nINTERNAL DATA STORAGE\n%.1f GB free / %.1f GB total (%.0f%% used)\n\nBATTERY\n%s • %s\nBattery temperature: %s\nBattery Saver: %s\n\nTHERMAL STATUS\n%s\n\nDEVICE\n%s\nAndroid %s (API %d)\nCPU ABI: %s",
+                "LIVE DEVICE STATUS\n\nRAM\n%.2f GB used / %.2f GB total (%.0f%%)\n%.2f GB available • %s\nXAVRX BOOST process: %.1f MB PSS\n\nINTERNAL DATA STORAGE\n%.1f GB free / %.1f GB total (%.0f%% used)\n\nBATTERY\n%s • %s\nBattery temperature: %s\nBattery Saver: %s\n\nTHERMAL STATUS\n%s\n\nDEVICE COMPATIBILITY\n%s\nRAM tier: %s • Low-RAM device: %s\nStorage pressure: %s\n\nDEVICE\n%s\nAndroid %s (API %d)\nCPU ABI: %s",
                 usedRam, totalRam, usedRamPercent, freeRam, memoryPressure, processMemory,
                 freeStorage, totalStorage, storageUsedPercent,
                 DeviceMetrics.batteryPercent(battery), charging, batteryTemp, batterySaver, thermal,
