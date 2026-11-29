@@ -2,6 +2,7 @@ package com.xavrx.boost
 
 import android.app.Activity
 import android.app.ActivityManager
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -129,6 +130,24 @@ class MainActivity : Activity() {
         content.addView(makeButton("CLEAR XAVRX BOOST CACHE") {
             clearOwnCache()
         }, fullWidth())
+
+        addSection(content, "OPTIONAL ROOT TOOLS")
+        content.addView(TextView(this).apply {
+            text = "Root is optional. If your phone is already rooted, this reversible tweak changes Android animation scales to 0.5x. It does not overclock the CPU or GPU."
+            textSize = 12f
+            setTextColor(0xFF8EA4C8.toInt())
+            setPadding(0, dp(4), 0, dp(8))
+        })
+        content.addView(makeButton("CHECK ROOT ACCESS") { runRootTask { RootTweaks.checkRoot() } }, fullWidth())
+        content.addView(makeButton("APPLY ROOT ANIMATION TWEAKS") {
+            AlertDialog.Builder(this)
+                .setTitle("Apply reversible root tweak?")
+                .setMessage("Three Android animation scales will be set to 0.5x. Original values are saved and can be restored.")
+                .setNegativeButton("CANCEL", null)
+                .setPositiveButton("APPLY") { _, _ -> runRootTask { RootTweaks.applyHalfSpeed(this) } }
+                .show()
+        }, fullWidth())
+        content.addView(makeButton("RESTORE ANIMATION SETTINGS") { runRootTask { RootTweaks.restore(this) } }, fullWidth())
 
         addSection(content, "WHAT THIS APP CAN DO")
         content.addView(TextView(this).apply {
@@ -274,6 +293,16 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun runRootTask(task: () -> RootTweaks.Result) {
+        appStatus.text = "Waiting for root authorization..."
+        Thread {
+            val result = task()
+            runOnUiThread {
+                appStatus.text = result.message
+                Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
+            }
+        }.start()
+    }
     private fun clearOwnCache() {
         val before = cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
         cacheDir.listFiles()?.forEach { it.deleteRecursively() }
