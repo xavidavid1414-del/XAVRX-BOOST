@@ -2,12 +2,12 @@
 
 A native Android device dashboard and safe gaming companion. First target: Redmi 14C / HyperOS.
 
-## Implemented in V1.0
+## Implemented in V1.0.1
 
-- Live Android-reported used, available and total RAM.
+- Live Android-reported used, available and total RAM, including low-memory warning state and usage percentage.
 - XAVRX BOOST process memory (PSS) reporting.
 - Internal data-partition storage capacity and free-space reporting.
-- Battery percentage, charging state and battery temperature when Android exposes it.
+- Battery percentage, charging state, battery temperature when Android exposes it, and Battery Saver state.
 - Android thermal status on API 29+ (coarse system status, not a CPU/GPU temperature sensor).
 - Gaming Mode that keeps the display awake, switches this app to fullscreen, and applies an 80% brightness override to this app window. It restores the previous app-window brightness and system bars when disabled.
 - Shortcuts to Android battery, display and this app's storage settings.
