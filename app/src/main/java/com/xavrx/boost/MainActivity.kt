@@ -225,21 +225,21 @@ class MainActivity : Activity() {
             val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             val memory = ActivityManager.MemoryInfo()
             am.getMemoryInfo(memory)
-            val totalRam = memory.totalMem / 1073741824.0
-            val freeRam = memory.availMem / 1073741824.0
+            val totalRam = DeviceMetrics.gib(memory.totalMem)
+            val freeRam = DeviceMetrics.gib(memory.availMem)
             val usedRam = (totalRam - freeRam).coerceAtLeast(0.0)
             val processMemory = am.getProcessMemoryInfo(intArrayOf(Process.myPid()))
                 .firstOrNull()?.totalPss?.div(1024.0) ?: 0.0
 
             val storage = StatFs(Environment.getDataDirectory().absolutePath)
-            val totalStorage = storage.totalBytes / 1073741824.0
-            val freeStorage = storage.availableBytes / 1073741824.0
+            val totalStorage = DeviceMetrics.gib(storage.totalBytes)
+            val freeStorage = DeviceMetrics.gib(storage.availableBytes)
 
             val batteryManager = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
             val battery = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val tempTenths = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1) ?: -1
-            val batteryTemp = if (tempTenths >= 0) String.format(Locale.US, "%.1f °C", tempTenths / 10.0) else "Not reported"
+            val batteryTemp = DeviceMetrics.batteryTemperature(tempTenths)
             val charging = when (batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1)) {
                 BatteryManager.BATTERY_STATUS_CHARGING, BatteryManager.BATTERY_STATUS_FULL -> "Charging / full"
                 BatteryManager.BATTERY_STATUS_DISCHARGING -> "Not charging"
@@ -264,7 +264,7 @@ class MainActivity : Activity() {
                 Locale.US,
                 "LIVE DEVICE STATUS\n\nRAM\n%.2f GB used / %.2f GB total\nXAVRX BOOST process: %.1f MB PSS\n\nINTERNAL DATA STORAGE\n%.1f GB free / %.1f GB total\n\nBATTERY\n%d%% • %s\nBattery temperature: %s\n\nTHERMAL STATUS\n%s\n\nDEVICE\n%s\nAndroid %s (API %d)\nCPU ABI: %s",
                 usedRam, totalRam, processMemory, freeStorage, totalStorage,
-                battery.coerceAtLeast(0), charging, batteryTemp, thermal,
+                DeviceMetrics.batteryPercent(battery).removeSuffix("%"), charging, batteryTemp, thermal,
                 Build.MODEL ?: Build.DEVICE, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
                 Build.SUPPORTED_ABIS.firstOrNull() ?: "Not reported"
             )
