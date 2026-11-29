@@ -247,6 +247,8 @@ class MainActivity : Activity() {
             val totalRam = DeviceMetrics.gib(memory.totalMem)
             val freeRam = DeviceMetrics.gib(memory.availMem)
             val usedRam = (totalRam - freeRam).coerceAtLeast(0.0)
+            val usedRamPercent = if (totalRam > 0.0) (usedRam / totalRam * 100.0) else 0.0
+            val memoryPressure = if (memory.lowMemory) "Low-memory warning" else "Normal"
             val processMemory = am.getProcessMemoryInfo(intArrayOf(Process.myPid()))
                 .firstOrNull()?.totalPss?.div(1024.0) ?: 0.0
 
@@ -265,9 +267,13 @@ class MainActivity : Activity() {
                 else -> "Unknown"
             }
 
+            val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+            val batterySaver = if (powerManager.isPowerSaveMode) "ON" else "OFF"
+            val storageUsed = (totalStorage - freeStorage).coerceAtLeast(0.0)
+            val storageUsedPercent = if (totalStorage > 0.0) (storageUsed / totalStorage * 100.0) else 0.0
+
             val thermal = if (Build.VERSION.SDK_INT >= 29) {
-                val power = getSystemService(Context.POWER_SERVICE) as PowerManager
-                when (power.currentThermalStatus) {
+                when (powerManager.currentThermalStatus) {
                     PowerManager.THERMAL_STATUS_NONE -> "Normal"
                     PowerManager.THERMAL_STATUS_LIGHT -> "Light"
                     PowerManager.THERMAL_STATUS_MODERATE -> "Moderate"
@@ -282,8 +288,9 @@ class MainActivity : Activity() {
             metrics.text = String.format(
                 Locale.US,
                 "LIVE DEVICE STATUS\n\nRAM\n%.2f GB used / %.2f GB total\nXAVRX BOOST process: %.1f MB PSS\n\nINTERNAL DATA STORAGE\n%.1f GB free / %.1f GB total\n\nBATTERY\n%s • %s\nBattery temperature: %s\n\nTHERMAL STATUS\n%s\n\nDEVICE\n%s\nAndroid %s (API %d)\nCPU ABI: %s",
-                usedRam, totalRam, processMemory, freeStorage, totalStorage,
-                DeviceMetrics.batteryPercent(battery), charging, batteryTemp, thermal,
+                usedRam, totalRam, usedRamPercent, freeRam, memoryPressure, processMemory,
+                freeStorage, totalStorage, storageUsedPercent,
+                DeviceMetrics.batteryPercent(battery), charging, batteryTemp, batterySaver, thermal,
                 Build.MODEL ?: Build.DEVICE, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
                 Build.SUPPORTED_ABIS.firstOrNull() ?: "Not reported"
             )
