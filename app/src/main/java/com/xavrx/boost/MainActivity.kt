@@ -31,6 +31,8 @@ class MainActivity : Activity() {
     private lateinit var metrics: TextView
     private lateinit var appStatus: TextView
     private lateinit var gamingButton: Button
+    private lateinit var coreEngine: XavrxCoreEngine
+    private lateinit var profileStatus: TextView
     private val handler = Handler(Looper.getMainLooper())
     private var gamingMode = false
     private var originalBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
@@ -39,7 +41,7 @@ class MainActivity : Activity() {
     private val refresh = object : Runnable {
         override fun run() {
             updateMetrics()
-            handler.postDelayed(this, 5000L)
+            handler.postDelayed(this, coreEngine.currentProfile().refreshIntervalMs)
         }
     }
 
@@ -47,6 +49,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = 0xFF101827.toInt()
         window.navigationBarColor = 0xFF101827.toInt()
+        coreEngine = XavrxCoreEngine(this)
         originalBrightness = window.attributes.screenBrightness
         originalSystemUi = window.decorView.systemUiVisibility
         buildDashboard()
@@ -109,6 +112,25 @@ class MainActivity : Activity() {
             setPadding(dp(2), dp(12), dp(2), dp(12))
         }
         content.addView(appStatus)
+
+        addSection(content, "XAVRX CORE ENGINE")
+        profileStatus = TextView(this).apply {
+            textSize = 13f
+            setTextColor(0xFFE6EEFF.toInt())
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setBackgroundColor(0xFF17243A.toInt())
+        }
+        content.addView(profileStatus, fullWidth())
+        content.addView(makeButton("BALANCED PROFILE") {
+            selectProfile(BoostProfile.BALANCED)
+        }, fullWidth())
+        content.addView(makeButton("GAMING PROFILE") {
+            selectProfile(BoostProfile.GAMING)
+        }, fullWidth())
+        content.addView(makeButton("BATTERY SAVER PROFILE") {
+            selectProfile(BoostProfile.BATTERY_SAVER)
+        }, fullWidth())
+        updateProfileStatus()
 
         gamingButton = makeButton("ENABLE GAMING FOCUS") {
             setGamingMode(!gamingMode)
@@ -177,6 +199,20 @@ class MainActivity : Activity() {
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
+    }
+
+    private fun selectProfile(profile: BoostProfile) {
+        coreEngine.setProfile(profile)
+        handler.removeCallbacks(refresh)
+        updateProfileStatus()
+        updateMetrics()
+        handler.postDelayed(refresh, profile.refreshIntervalMs)
+        Toast.makeText(this, "${profile.title} profile saved.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun updateProfileStatus() {
+        val profile = coreEngine.currentProfile()
+        profileStatus.text = "ACTIVE PROFILE: ${profile.title.toUpperCase(Locale.US)}\\n${profile.description}\\nDashboard refresh: ${profile.refreshIntervalMs / 1000}s"
     }
 
     private fun addSection(parent: LinearLayout, heading: String) {
