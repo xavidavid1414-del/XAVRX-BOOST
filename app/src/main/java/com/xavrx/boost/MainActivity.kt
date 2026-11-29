@@ -33,6 +33,7 @@ class MainActivity : Activity() {
     private lateinit var appStatus: TextView
     private lateinit var gamingButton: Button
     private lateinit var coreEngine: XavrxCoreEngine
+    private lateinit var compatibility: DeviceCompatibility
     private lateinit var profileStatus: TextView
     private val handler = Handler(Looper.getMainLooper())
     private var gamingMode = false
@@ -51,6 +52,7 @@ class MainActivity : Activity() {
         window.statusBarColor = 0xFF101827.toInt()
         window.navigationBarColor = 0xFF101827.toInt()
         coreEngine = XavrxCoreEngine(this)
+        compatibility = DeviceCompatibility.detect(this)
         originalBrightness = window.attributes.screenBrightness
         originalSystemUi = window.decorView.systemUiVisibility
         buildDashboard()
@@ -92,7 +94,7 @@ class MainActivity : Activity() {
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         })
         content.addView(TextView(this).apply {
-            text = "HYPEROS COMPANION  •  V1.5.0"
+            text = "ANDROID COMPANION  •  V1.6.0"
             textSize = 11f
             setTextColor(0xFF8EA4C8.toInt())
             setPadding(0, dp(4), 0, dp(18))
@@ -166,7 +168,7 @@ class MainActivity : Activity() {
 
         addSection(content, "HYPEROS INTEGRATION")
         content.addView(TextView(this).apply {
-            text = "XAVRX BOOST works alongside HyperOS. These shortcuts open Xiaomi/Android settings pages; HyperOS keeps control of protected system performance policies."
+            text = "XAVRX BOOST is designed for Android phones from different manufacturers. It detects each device's reported hardware and adapts its available tools; Xiaomi/HyperOS is supported but is not required. Android keeps control of protected system performance policies."
             textSize = 12f
             setTextColor(0xFF8EA4C8.toInt())
             setPadding(0, dp(4), 0, dp(8))
@@ -188,7 +190,9 @@ class MainActivity : Activity() {
 
         addSection(content, "WHAT THIS APP CAN DO")
         content.addView(TextView(this).apply {
-            text = "• Monitor Android-reported RAM, internal data storage, battery level and battery temperature.\n" +
+            text = "• Detect device manufacturer, Android API, CPU ABI, RAM tier and storage pressure.\n" +
+                "• Adapt the dashboard to Android capabilities reported by each phone.\n" +
+                "• Monitor Android-reported RAM, internal data storage, battery level and battery temperature.\n" +
                 "• Read Android thermal status when the device exposes it.\n" +
                 "• Keep this screen awake and enter fullscreen while Gaming Mode is active.\n" +
                 "• Open the system's own battery, display and app-storage controls.\n" +
@@ -400,6 +404,7 @@ class MainActivity : Activity() {
 
     private fun updateMetrics() {
         try {
+            compatibility = DeviceCompatibility.detect(this)
             val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             val memory = ActivityManager.MemoryInfo()
             am.getMemoryInfo(memory)
@@ -450,6 +455,8 @@ class MainActivity : Activity() {
                 usedRam, totalRam, usedRamPercent, freeRam, memoryPressure, processMemory,
                 freeStorage, totalStorage, storageUsedPercent,
                 DeviceMetrics.batteryPercent(battery), charging, batteryTemp, batterySaver, thermal,
+                compatibility.deviceLabel, compatibility.ramTier,
+                compatibility.isLowRamDevice, compatibility.storagePressure,
                 Build.MODEL ?: Build.DEVICE, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
                 Build.SUPPORTED_ABIS.firstOrNull() ?: "Not reported"
             )
