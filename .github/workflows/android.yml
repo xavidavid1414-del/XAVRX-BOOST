@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: "Publish the V1.0.1 APKs to the existing GitHub Release"
+        description: "Publish the V1.2.0 APKs to the existing GitHub Release"
         required: false
         default: false
         type: boolean
@@ -56,15 +56,15 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          target_commitish: 99ce1a61c54a37328178d8fb5ce54f059cd8b1e3
-          name: XAVRX-BOOST V1.0.1
+          tag_name: v1.2.0
+          target_commitish: main
+          name: XAVRX-BOOST V1.2.0
           files: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
           body: |
-            XAVRX-BOOST V1.0.1
+            XAVRX-BOOST V1.2.0
 
             Downloads:
             - app-release.apk: recommended APK to install.
