@@ -16,19 +16,28 @@ class XavrxQuickSettingsTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
         qsTile?.apply {
-            label = "XAVRX BOOST"
-            subtitle = "Open control center"
+            val profile = XavrxCoreEngine(this@XavrxQuickSettingsTileService).currentProfile()
+            label = "XAVRX ${profile.title.uppercase()}"
+            subtitle = "Tap to cycle profile"
             icon = Icon.createWithResource(
                 this@XavrxQuickSettingsTileService,
                 android.R.drawable.ic_menu_manage
             )
-            state = Tile.STATE_INACTIVE
+            state = if (profile == BoostProfile.GAMING) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
             updateTile()
         }
     }
 
     override fun onClick() {
         super.onClick()
+        val engine = XavrxCoreEngine(this)
+        val profile = engine.cycleProfile()
+        qsTile?.apply {
+            label = "XAVRX ${profile.title.uppercase()}"
+            subtitle = "Profile saved • tap to cycle"
+            state = if (profile == BoostProfile.GAMING) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+            updateTile()
+        }
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
         if (launchIntent != null) {
             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
