@@ -436,8 +436,8 @@ class MainActivity : Activity() {
             val storageUsed = (totalStorage - freeStorage).coerceAtLeast(0.0)
             val storageUsedPercent = if (totalStorage > 0.0) (storageUsed / totalStorage * 100.0) else 0.0
 
-            val thermal = if (Build.VERSION.SDK_INT >= 29) {
-                when (powerManager.currentThermalStatus) {
+            val thermal = compatibility.thermalStatus?.let { status ->
+                when (status) {
                     PowerManager.THERMAL_STATUS_NONE -> "Normal"
                     PowerManager.THERMAL_STATUS_LIGHT -> "Light"
                     PowerManager.THERMAL_STATUS_MODERATE -> "Moderate"
@@ -447,7 +447,7 @@ class MainActivity : Activity() {
                     PowerManager.THERMAL_STATUS_SHUTDOWN -> "Shutdown"
                     else -> "Unknown"
                 }
-            } else "Not exposed by Android"
+            } ?: "Not exposed by this device"
 
             metrics.text = String.format(
                 Locale.US,
