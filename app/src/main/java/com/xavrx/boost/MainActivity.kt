@@ -92,7 +92,7 @@ class MainActivity : Activity() {
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         })
         content.addView(TextView(this).apply {
-            text = "HYPEROS COMPANION  •  V1.3.0"
+            text = "HYPEROS COMPANION  •  V1.5.0"
             textSize = 11f
             setTextColor(0xFF8EA4C8.toInt())
             setPadding(0, dp(4), 0, dp(18))
