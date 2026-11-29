@@ -91,7 +91,7 @@ class MainActivity : Activity() {
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         })
         content.addView(TextView(this).apply {
-            text = "HYPEROS COMPANION  •  V1.2.0"
+            text = "HYPEROS COMPANION  •  V1.3.0"
             textSize = 11f
             setTextColor(0xFF8EA4C8.toInt())
             setPadding(0, dp(4), 0, dp(18))
@@ -212,7 +212,7 @@ class MainActivity : Activity() {
 
     private fun updateProfileStatus() {
         val profile = coreEngine.currentProfile()
-        profileStatus.text = "ACTIVE PROFILE: ${profile.title.toUpperCase(Locale.US)}\\n${profile.description}\\nDashboard refresh: ${profile.refreshIntervalMs / 1000}s"
+        profileStatus.text = "ACTIVE PROFILE: ${profile.title.toUpperCase(Locale.US)}\n${profile.description}\nDashboard refresh: ${profile.refreshIntervalMs / 1000}s"
     }
 
     private fun addSection(parent: LinearLayout, heading: String) {
@@ -327,14 +327,14 @@ class MainActivity : Activity() {
 
             metrics.text = String.format(
                 Locale.US,
-                "LIVE DEVICE STATUS\\n\\nRAM\\n%.2f GB used / %.2f GB total (%.0f%%)\\n%.2f GB available • %s\\nXAVRX BOOST process: %.1f MB PSS\\n\\nINTERNAL DATA STORAGE\\n%.1f GB free / %.1f GB total (%.0f%% used)\\n\\nBATTERY\\n%s • %s\\nBattery temperature: %s\\nBattery Saver: %s\\n\\nTHERMAL STATUS\\n%s\\n\\nDEVICE\\n%s\\nAndroid %s (API %d)\\nCPU ABI: %s",
+                "LIVE DEVICE STATUS\n\nRAM\n%.2f GB used / %.2f GB total (%.0f%%)\n%.2f GB available • %s\nXAVRX BOOST process: %.1f MB PSS\n\nINTERNAL DATA STORAGE\n%.1f GB free / %.1f GB total (%.0f%% used)\n\nBATTERY\n%s • %s\nBattery temperature: %s\nBattery Saver: %s\n\nTHERMAL STATUS\n%s\n\nDEVICE\n%s\nAndroid %s (API %d)\nCPU ABI: %s",
                 usedRam, totalRam, usedRamPercent, freeRam, memoryPressure, processMemory,
                 freeStorage, totalStorage, storageUsedPercent,
                 DeviceMetrics.batteryPercent(battery), charging, batteryTemp, batterySaver, thermal,
                 Build.MODEL ?: Build.DEVICE, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
                 Build.SUPPORTED_ABIS.firstOrNull() ?: "Not reported"
             )
-            if (!gamingMode) appStatus.text = "Live readings • updated every 5 seconds."
+            if (!gamingMode) appStatus.text = "Live readings • ${coreEngine.currentProfile().title} profile • refreshes every ${coreEngine.currentProfile().refreshIntervalMs / 1000}s."
         } catch (e: Exception) {
             appStatus.text = "Some device readings are unavailable: ${e.javaClass.simpleName}"
         }
