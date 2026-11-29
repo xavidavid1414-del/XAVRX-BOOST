@@ -262,9 +262,9 @@ class MainActivity : Activity() {
 
             metrics.text = String.format(
                 Locale.US,
-                "LIVE DEVICE STATUS\n\nRAM\n%.2f GB used / %.2f GB total\nXAVRX BOOST process: %.1f MB PSS\n\nINTERNAL DATA STORAGE\n%.1f GB free / %.1f GB total\n\nBATTERY\n%d%% • %s\nBattery temperature: %s\n\nTHERMAL STATUS\n%s\n\nDEVICE\n%s\nAndroid %s (API %d)\nCPU ABI: %s",
+                "LIVE DEVICE STATUS\n\nRAM\n%.2f GB used / %.2f GB total\nXAVRX BOOST process: %.1f MB PSS\n\nINTERNAL DATA STORAGE\n%.1f GB free / %.1f GB total\n\nBATTERY\n%s • %s\nBattery temperature: %s\n\nTHERMAL STATUS\n%s\n\nDEVICE\n%s\nAndroid %s (API %d)\nCPU ABI: %s",
                 usedRam, totalRam, processMemory, freeStorage, totalStorage,
-                DeviceMetrics.batteryPercent(battery).removeSuffix("%"), charging, batteryTemp, thermal,
+                DeviceMetrics.batteryPercent(battery), charging, batteryTemp, thermal,
                 Build.MODEL ?: Build.DEVICE, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
                 Build.SUPPORTED_ABIS.firstOrNull() ?: "Not reported"
             )
