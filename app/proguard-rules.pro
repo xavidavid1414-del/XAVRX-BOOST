@@ -1,0 +1,1 @@
+# XAVRX-BOOST release rules. Minification is disabled in the first build.
