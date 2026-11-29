@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish the V1.0.1 APKs to the existing GitHub Release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -35,7 +44,7 @@ jobs:
         run: gradle --no-daemon testDebugUnitTest
       - name: Build debug and release APKs
         run: gradle --no-daemon assembleDebug assembleRelease
-      - name: Upload APKs
+      - name: Upload APKs as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: XAVRX-BOOST-Android-APKs
@@ -43,3 +52,22 @@ jobs:
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+      - name: Publish APKs to GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.1
+          target_commitish: 99ce1a61c54a37328178d8fb5ce54f059cd8b1e3
+          name: XAVRX-BOOST V1.0.1
+          files: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/debug/app-debug.apk
+          fail_on_unmatched_files: true
+          body: |
+            XAVRX-BOOST V1.0.1
+
+            Downloads:
+            - app-release.apk: recommended APK to install.
+            - app-debug.apk: debug build.
+
+            CI and unit tests passed. Device testing on Redmi 14C / HyperOS 3 is still pending.
