@@ -82,13 +82,13 @@ class MainActivity : Activity() {
         }
 
         content.addView(TextView(this).apply {
-            text = "XAVRX BOOST"
+            text = "XAVRX-BOOST SYSTEM"
             textSize = 28f
             setTextColor(0xFFFFFFFF.toInt())
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         })
         content.addView(TextView(this).apply {
-            text = "DEVICE CONTROL CENTER  •  V1.0.1"
+            text = "ANDROID GAMING LAYER  •  V1.1.0"
             textSize = 11f
             setTextColor(0xFF8EA4C8.toInt())
             setPadding(0, dp(4), 0, dp(18))
